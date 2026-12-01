@@ -210,13 +210,13 @@ resource "github_actions_environment_secret" "apply_token" {
   repository      = var.github_repository
   environment     = github_repository_environment.apply.environment
   secret_name     = "TF_API_TOKEN"
-  plaintext_value = tfe_team_token.ci["apply"].token
+  value           = tfe_team_token.ci["apply"].token
 }
 
 resource "github_actions_secret" "plan_token" {
   repository      = var.github_repository
   secret_name     = "TF_API_TOKEN_PLAN"
-  plaintext_value = tfe_team_token.ci["plan"].token
+  value           = tfe_team_token.ci["plan"].token
 }
 
 resource "github_actions_variable" "ci" {

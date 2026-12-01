@@ -40,7 +40,7 @@ resource_policy "azurerm_*" "mandatory_tags" {
 
   enforce {
     condition     = core::length(local.missing) == 0
-    error_message = "${local.kind} '${local.name}' is missing required tags: ${core::join(", ", local.missing)}. Every resource needs ${core::join(", ", input.required_tags)}."
+    error_message = "${local.kind} '${local.name}' is missing required tags: ${core::join(", ", local.missing)}. Add them to the resource (required: ${core::join(", ", input.required_tags)})."
   }
 
   enforce {

@@ -107,7 +107,8 @@ report_policies() {
   jq -s -r '[.[] | (if type == "array" then .[] else . end)]
     | map(select(.status != "passed")) | .[]
     | . as $p | ((.diagnostics // [{}])[] | (.resources // [{}])[]) as $r
-    | [$p.policy_name, $p.enforcement_level, $p.status, ($r.resource_name // "-"), ($r.error_message // $p.error_message // "")] | @tsv' \
+    | [(($p.file_name // "") | sub("\\.policy\\.hcl$"; "") | if . == "" then $p.policy_name else . end),
+       $p.enforcement_level, $p.status, ($r.resource_name // "-"), ($r.error_message // $p.error_message // "")] | @tsv' \
     "$WORK/results.json" >"$WORK/failures.tsv"
 
   passed=$(jq -s '[.[] | (if type == "array" then .[] else . end) | select(.status == "passed")] | length' "$WORK/results.json")
@@ -124,7 +125,7 @@ report_policies() {
     fi
   } >"$REPORT_FILE"
 
-  while IFS=$'\t' read -r policy level status resource msg; do
+  while IFS=$'\t' read -r policy level _result resource msg; do
     case $level in
       mandatory)
         icon="❌"; mandatory_failed=$((mandatory_failed + 1))
