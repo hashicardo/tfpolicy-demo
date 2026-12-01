@@ -76,10 +76,11 @@ mandatory_failed=0
 
 report_policies() {
   $reported && return
-  # Wait for the plan-stage evaluation to finish
+  # Wait for the setup- and plan-stage evaluations (the apply stage runs later)
   local evals=""
   for _ in $(seq 1 60); do
-    evals=$(api GET "/runs/${run_id}/tf-policy-evaluations")
+    evals=$(api GET "/runs/${run_id}/tf-policy-evaluations" |
+      jq '.data |= map(select(.attributes["stage-type"] != "Apply"))')
     if jq -e '[.data[].attributes.status] | length > 0 and all(. != "pending" and . != "queued" and . != "running")' <<<"$evals" >/dev/null; then
       break
     fi

@@ -43,14 +43,17 @@ resource "azurerm_resource_group" "demo" {
 
 locals {
   run_phases = {
-    plan = {
-      # Reader plus storage key listing, which azurerm needs to refresh storage accounts
-      role = "Reader and Data Access"
-    }
-    apply = {
-      role = "Contributor"
-    }
+    # Read-only. "Reader and Data Access" adds storage key listing, which
+    # azurerm needs to refresh storage accounts.
+    plan  = ["Reader", "Reader and Data Access"]
+    apply = ["Contributor"]
   }
+
+  role_assignments = merge([
+    for phase, roles in local.run_phases : {
+      for role in roles : "${phase}/${role}" => { phase = phase, role = role }
+    }
+  ]...)
 }
 
 resource "azuread_application" "tfc" {
@@ -73,10 +76,21 @@ resource "azuread_application_federated_identity_credential" "tfc" {
 }
 
 resource "azurerm_role_assignment" "tfc" {
-  for_each             = local.run_phases
+  for_each             = local.role_assignments
   scope                = azurerm_resource_group.demo.id
   role_definition_name = each.value.role
-  principal_id         = azuread_service_principal.tfc[each.key].object_id
+  principal_id         = azuread_service_principal.tfc[each.value.phase].object_id
+}
+
+# Role assignments were originally keyed by phase only
+moved {
+  from = azurerm_role_assignment.tfc["plan"]
+  to   = azurerm_role_assignment.tfc["plan/Reader and Data Access"]
+}
+
+moved {
+  from = azurerm_role_assignment.tfc["apply"]
+  to   = azurerm_role_assignment.tfc["apply/Contributor"]
 }
 
 locals {
@@ -207,16 +221,16 @@ resource "github_repository_environment_deployment_policy" "main_only" {
 }
 
 resource "github_actions_environment_secret" "apply_token" {
-  repository      = var.github_repository
-  environment     = github_repository_environment.apply.environment
-  secret_name     = "TF_API_TOKEN"
-  value           = tfe_team_token.ci["apply"].token
+  repository  = var.github_repository
+  environment = github_repository_environment.apply.environment
+  secret_name = "TF_API_TOKEN"
+  value       = tfe_team_token.ci["apply"].token
 }
 
 resource "github_actions_secret" "plan_token" {
-  repository      = var.github_repository
-  secret_name     = "TF_API_TOKEN_PLAN"
-  value           = tfe_team_token.ci["plan"].token
+  repository  = var.github_repository
+  secret_name = "TF_API_TOKEN_PLAN"
+  value       = tfe_team_token.ci["plan"].token
 }
 
 resource "github_actions_variable" "ci" {
