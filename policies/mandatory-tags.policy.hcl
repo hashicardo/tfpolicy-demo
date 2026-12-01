@@ -1,4 +1,4 @@
-# T3 - Mandatory tags
+# P2 - Mandatory tags
 #
 # Every Azure resource that supports tags must carry owner, cost_centre and
 # environment, and environment must be one of the allowed values.

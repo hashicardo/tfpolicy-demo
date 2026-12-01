@@ -7,7 +7,7 @@ data "azurerm_client_config" "current" {}
 
 resource "tfe_project" "demo" {
   name        = var.tfc_project
-  description = "Shawbrook Terraform policy demo"
+  description = "Terraform policy demo"
 }
 
 resource "tfe_workspace" "demo" {
@@ -127,9 +127,9 @@ data "tfe_github_app_installation" "this" {
   name = var.github_app_installation_name
 }
 
-resource "tfe_policy_set" "shawbrook" {
-  name          = "shawbrook-guardrails"
-  description   = "T2 regions, T3 tags, T4 encryption at rest, T5 time-limited exceptions"
+resource "tfe_policy_set" "guardrails" {
+  name          = "azure-guardrails"
+  description   = "P1 regions, P2 tags, P3 encryption at rest, P4 time-limited exceptions"
   kind          = "tfpolicy"
   policies_path = "policies"
 
@@ -140,14 +140,14 @@ resource "tfe_policy_set" "shawbrook" {
   }
 }
 
-resource "tfe_workspace_policy_set" "shawbrook" {
-  policy_set_id = tfe_policy_set.shawbrook.id
+resource "tfe_workspace_policy_set" "guardrails" {
+  policy_set_id = tfe_policy_set.guardrails.id
   workspace_id  = tfe_workspace.demo.id
 }
 
-# T5: the exception register, reviewed in Git, shared with every policy as an input.
+# P4: the exception register, reviewed in Git, shared with every policy as an input.
 resource "tfe_policy_set_parameter" "exceptions" {
-  policy_set_id = tfe_policy_set.shawbrook.id
+  policy_set_id = tfe_policy_set.guardrails.id
   key           = "exceptions"
   value         = jsonencode(jsondecode(file("${path.module}/../exceptions.json")))
 }
@@ -241,4 +241,15 @@ resource "github_actions_variable" "ci" {
   repository    = var.github_repository
   variable_name = each.key
   value         = each.value
+}
+
+# Renamed from the original resource addresses
+moved {
+  from = tfe_policy_set.shawbrook
+  to   = tfe_policy_set.guardrails
+}
+
+moved {
+  from = tfe_workspace_policy_set.shawbrook
+  to   = tfe_workspace_policy_set.guardrails
 }

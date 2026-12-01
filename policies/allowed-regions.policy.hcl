@@ -1,7 +1,7 @@
-# T2 - Allowed regions only
+# P1 - Allowed regions only
 #
 # Every Azure resource with a location must be deployed to an approved region.
-# A resource can be exempted for a limited time (T5) by tagging it with
+# A resource can be exempted for a limited time (P4) by tagging it with
 # policy_exception = "<ID>", where <ID> is a live entry in exceptions.json
 # that lists "allowed-regions".
 
@@ -19,7 +19,7 @@ resource_policy "azurerm_*" "allowed_regions" {
     name     = core::try(attrs.name, "unnamed")
     location = core::lower(core::join("", core::split(" ", core::try(attrs.location, ""))))
 
-    # T5: honour a live exception that covers this policy
+    # P4: honour a live exception that covers this policy
     exception_id    = core::try(attrs.tags.policy_exception, "")
     exception       = core::try(local.exception_register[local.exception_id], null)
     exception_valid = core::try(

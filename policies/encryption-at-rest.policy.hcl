@@ -1,4 +1,4 @@
-# T4 - Encryption at rest
+# P3 - Encryption at rest
 #
 # Azure encrypts storage, disks and SQL with platform keys by default, so this
 # policy enforces the stronger settings: infrastructure (double) encryption on
@@ -7,7 +7,7 @@
 #
 # Enforced as mandatory_overridable: an authorised user can override a failed
 # run in HCP Terraform. For longer-lived cases, use a time-limited exception
-# (T5) that lists "encryption-at-rest".
+# (P4) that lists "encryption-at-rest".
 
 input "encryption_enforcement_level" {
   type    = string

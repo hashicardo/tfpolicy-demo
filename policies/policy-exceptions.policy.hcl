@@ -1,4 +1,4 @@
-# T5 - Time-limited exceptions
+# P4 - Time-limited exceptions
 #
 # Exceptions live in exceptions.json (reviewed by pull request) and reach
 # HCP Terraform as the "exceptions" policy set parameter. A resource opts in

@@ -6,7 +6,7 @@ variable "tfc_organization" {
 variable "tfc_project" {
   description = "HCP Terraform project to create for the demo."
   type        = string
-  default     = "shawbrook-tfpolicy-demo"
+  default     = "tfpolicy-demo"
 }
 
 variable "workspace_name" {

@@ -13,7 +13,7 @@ policy {
   }
 }
 
-# T5 exception register. In HCP Terraform this is set from exceptions.json as
+# P4 exception register. In HCP Terraform this is set from exceptions.json as
 # the "exceptions" policy set parameter, so exceptions are reviewed in Git.
 input "exceptions" {
   type        = string
