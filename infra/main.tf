@@ -21,7 +21,7 @@ resource "azurerm_storage_account" "demo" {
   min_tls_version          = "TLS1_2"
 
   # DEMO STEP 1 (P2, mandatory): uncomment the tags and push again.
-  # tags = local.tags
+  tags = local.tags
 
   # DEMO STEP 2 (P3, mandatory_overridable): override the run in HCP Terraform,
   # or uncomment this line for a clean pass.
