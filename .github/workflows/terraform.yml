@@ -1,0 +1,64 @@
+name: HCP Terraform
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["infra/**", ".github/**"]
+  push:
+    branches: [main]
+    paths: ["infra/**", ".github/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time against the workspace; queued pushes wait their turn
+concurrency:
+  group: hcp-terraform-${{ vars.TF_WORKSPACE }}
+  cancel-in-progress: false
+
+env:
+  TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
+  TF_WORKSPACE: ${{ vars.TF_WORKSPACE }}
+
+jobs:
+  plan:
+    name: Speculative plan
+    # Pull requests from forks never receive secrets; skip them explicitly
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Plan and evaluate Terraform policies
+        env:
+          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN_PLAN }}
+        run: .github/scripts/hcp-run.sh plan
+
+      - name: Comment policy results on the pull request
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          report="$RUNNER_TEMP/policy-report.md"
+          [ -s "$report" ] || exit 0
+          gh pr comment "$PR" --body-file "$report" --edit-last 2>/dev/null || gh pr comment "$PR" --body-file "$report"
+
+  apply:
+    name: Apply
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    # The apply token is an environment secret, only released to main
+    environment: hcp-apply
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Plan, evaluate Terraform policies and apply
+        env:
+          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+          OVERRIDE_TIMEOUT: "900"
+        run: .github/scripts/hcp-run.sh apply

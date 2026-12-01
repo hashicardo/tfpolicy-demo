@@ -1,0 +1,16 @@
+{
+  "EXC-001": {
+    "policies": ["allowed-regions"],
+    "expires": "2027-06-30T00:00:00Z",
+    "approved_by": "cloud-security",
+    "ticket": "SEC-1042",
+    "reason": "DR test environment in West US until the UK DR region is available"
+  },
+  "EXC-002": {
+    "policies": ["allowed-regions"],
+    "expires": "2026-09-30T00:00:00Z",
+    "approved_by": "cloud-security",
+    "ticket": "SEC-0977",
+    "reason": "Expired example: proof-of-concept in West US"
+  }
+}

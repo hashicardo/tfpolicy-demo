@@ -1,0 +1,4 @@
+tfc_organization             = "my-hcp-terraform-org"
+github_owner                 = "my-github-org"
+github_app_installation_name = "my-github-org"
+azure_subscription_id        = "00000000-0000-0000-0000-000000000000"
