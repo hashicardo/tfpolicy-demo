@@ -129,7 +129,7 @@ data "tfe_github_app_installation" "this" {
 
 resource "tfe_policy_set" "guardrails" {
   name          = "azure-guardrails"
-  description   = "P1 regions, P2 tags, P3 encryption at rest, P4 time-limited exceptions"
+  description   = "P1 allowed regions, P2 mandatory tags, P3 encryption at rest"
   kind          = "tfpolicy"
   policies_path = "policies"
 
@@ -145,12 +145,6 @@ resource "tfe_workspace_policy_set" "guardrails" {
   workspace_id  = tfe_workspace.demo.id
 }
 
-# P4: the exception register, reviewed in Git, shared with every policy as an input.
-resource "tfe_policy_set_parameter" "exceptions" {
-  policy_set_id = tfe_policy_set.guardrails.id
-  key           = "exceptions"
-  value         = jsonencode(jsondecode(file("${path.module}/../exceptions.json")))
-}
 
 # ---------------------------------------------------------------------------
 # GitHub Actions -> HCP Terraform credentials.

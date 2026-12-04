@@ -2,10 +2,6 @@ policytest {
   targets = ["encryption-at-rest.policy.hcl"]
 }
 
-inputs {
-  exceptions = "{\"EXC-100\":{\"policies\":[\"allowed-regions\",\"encryption-at-rest\"],\"expires\":\"2099-12-31T00:00:00Z\",\"approved_by\":\"test\",\"ticket\":\"SEC-1\"},\"EXC-200\":{\"policies\":[\"allowed-regions\",\"encryption-at-rest\"],\"expires\":\"2020-01-01T00:00:00Z\",\"approved_by\":\"test\",\"ticket\":\"SEC-2\"},\"EXC-300\":{\"policies\":[\"mandatory-tags\"],\"expires\":\"2099-12-31T00:00:00Z\",\"approved_by\":\"test\",\"ticket\":\"SEC-3\"}}"
-}
-
 resource "azurerm_storage_account" "pass_infrastructure_encryption" {
   attrs = {
     name                              = "stpass"
@@ -18,23 +14,6 @@ resource "azurerm_storage_account" "fail_infrastructure_encryption_off" {
   attrs = {
     name                              = "stfail"
     infrastructure_encryption_enabled = false
-  }
-}
-
-resource "azurerm_storage_account" "pass_live_exception" {
-  attrs = {
-    name                              = "stexception"
-    infrastructure_encryption_enabled = false
-    tags                              = { policy_exception = "EXC-100" }
-  }
-}
-
-resource "azurerm_storage_account" "fail_expired_exception" {
-  expect_failure = true
-  attrs = {
-    name                              = "stexpired"
-    infrastructure_encryption_enabled = false
-    tags                              = { policy_exception = "EXC-200" }
   }
 }
 

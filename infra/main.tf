@@ -11,7 +11,7 @@ locals {
 
 data "azurerm_client_config" "current" {}
 
-# P1 / P2 / P3 - the resource the live demo changes.
+# P2 / P3 - the resource the live demo changes.
 resource "azurerm_storage_account" "demo" {
   name                     = "sttfpolicy${local.suffix}"
   resource_group_name      = var.resource_group_name
@@ -21,23 +21,19 @@ resource "azurerm_storage_account" "demo" {
   min_tls_version          = "TLS1_2"
 
   # DEMO STEP 1 (P2, mandatory): uncomment the tags and push again.
-  tags = local.tags
+  # tags = local.tags
 
   # DEMO STEP 2 (P3, mandatory_overridable): override the run in HCP Terraform,
   # or uncomment this line for a clean pass.
   # infrastructure_encryption_enabled = true
 }
 
-# P4 - deployed outside the approved regions under a time-limited exception.
-# EXC-001 is live in exceptions.json; switch to EXC-002 (expired) to see the
-# region policy block it again.
-resource "azurerm_user_assigned_identity" "dr_test" {
-  name                = "id-tfpolicy-dr-test"
+# P1 - swap the location lines to deploy outside the approved regions.
+resource "azurerm_user_assigned_identity" "demo" {
+  name                = "id-tfpolicy-demo"
   resource_group_name = var.resource_group_name
-  location            = "westus"
+  location            = var.location
+  # location            = "westus"
 
-  tags = merge(local.tags, {
-    policy_exception = "EXC-001"
-    # policy_exception = "EXC-002"
-  })
+  tags = local.tags
 }
