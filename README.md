@@ -16,7 +16,7 @@ A generic Azure policy set with three guardrails most organisations enforce. It 
 policies/        Terraform policy set (shared settings in config.policy.hcl)
 tests/           tfpolicy tests for every policy
 infra/           Azure demo configuration to run against the policy set
-hcp-bootstrap/   One-off setup: HCP Terraform workspace, policy set, Azure identities, GitHub secrets
+hcp-bootstrap/   Creates the policy set in HCP Terraform, connected to this repo
 ```
 
 ## How the pieces fit
@@ -28,24 +28,20 @@ terraform plan/apply ──► HCP Terraform workspace
                          Terraform policy set (VCS: policies/)
                                  │ pass / override
                                  ▼
-                         Azure (dynamic credentials, OIDC)
+                         Azure
 ```
 
-## Security
-
-- **No long-lived cloud secrets.** HCP Terraform authenticates to Azure with dynamic provider credentials (OIDC). The plan identity can only read, the apply identity is Contributor on the demo resource group only, and both trust only this workspace.
-- **Separation of duties.** Only people with *Manage policy overrides* can approve `mandatory_overridable` failures in HCP Terraform, and every override is recorded.
-- **Bootstrap state is sensitive.** It's kept local and gitignored. In real use, store it in a locked-down HCP Terraform workspace.
+Only people with *Manage policy overrides* can approve `mandatory_overridable` failures in HCP Terraform, and every override is recorded.
 
 ## Setup
 
-Prerequisites: Terraform 1.17+, the [tfpolicy CLI](https://developer.hashicorp.com/terraform/policy/install), `az login`, `terraform login`, the HCP Terraform GitHub App installed on the GitHub org with access to this repo, and `export GITHUB_TOKEN=$(gh auth token)`.
+Prerequisites: Terraform 1.17+, the [tfpolicy CLI](https://developer.hashicorp.com/terraform/policy/install), `terraform login`, and the HCP Terraform GitHub App installed on the GitHub org with access to this repo.
 
 ```sh
 # Test the policies locally
 tfpolicy test --policies=policies --tests=tests
 
-# Bootstrap HCP Terraform, Azure and GitHub
+# Create the policy set
 cd hcp-bootstrap
 cp terraform.tfvars.example terraform.tfvars   # fill in
 terraform init && terraform apply
@@ -53,11 +49,18 @@ terraform init && terraform apply
 
 ## Live demo script
 
+You need an HCP Terraform workspace with:
+
+- Terraform version 1.17 or later
+- Azure credentials (dynamic provider credentials recommended)
+- the Terraform variable `resource_group_name` set to an existing resource group
+- the policy set attached (Settings > Policy Sets in HCP Terraform)
+
 `infra/` uses an empty `cloud {}` block, so point it at the workspace and run from your terminal:
 
 ```sh
 cd infra
-export TF_CLOUD_ORGANIZATION=<org> TF_WORKSPACE=tfpolicy-demo-azure
+export TF_CLOUD_ORGANIZATION=<org> TF_WORKSPACE=<workspace>
 terraform init
 ```
 
