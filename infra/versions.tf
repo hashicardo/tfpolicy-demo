@@ -1,6 +1,9 @@
 terraform {
   required_version = ">= 1.17"
 
+  # Organization and workspace come from TF_CLOUD_ORGANIZATION and TF_WORKSPACE
+  cloud {}
+
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
