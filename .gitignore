@@ -1,9 +1,22 @@
-# Terraform
+# Terraform working directories and state (resources/ uses local state)
 .terraform/
 *.tfstate
 *.tfstate.*
-*.tfplan
-crash.log
-*.tfvars
-!*.tfvars.example
 .terraform.tfstate.lock.info
+*.tfplan
+*.tfplan.json
+crash.log
+crash.*.log
+
+# Variable files often hold org names, tokens or IDs
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# Local overrides and CLI config
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc

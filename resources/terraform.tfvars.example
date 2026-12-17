@@ -1,0 +1,7 @@
+tfc_organization             = "my-hcp-terraform-org"
+github_owner                 = "my-github-org"
+github_app_installation_name = "my-github-org"
+
+# Optional
+# clouds             = ["azure", "aws", "gcp"]
+# workspace_tag_key = "cloud"

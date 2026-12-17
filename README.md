@@ -30,6 +30,7 @@ aws/policies/     AWS policy set
 aws/tests/
 gcp/policies/     GCP policy set
 gcp/tests/
+resources/        Terraform (tfe provider) that creates the policy sets in HCP Terraform
 ```
 
 Each `<cloud>/policies` folder is a self-contained policy set. Its `config.policy.hcl` declares only that cloud's provider.
@@ -46,10 +47,24 @@ tfpolicy test --policies=gcp/policies   --tests=gcp/tests
 
 ## Use in HCP Terraform
 
+### With Terraform
+
+`resources/` creates one VCS-backed policy set per cloud with the `tfe` provider. Prerequisites: `terraform login` (or `TFE_TOKEN`), and the HCP Terraform GitHub App installed with access to this repo.
+
+```sh
+cd resources
+cp terraform.tfvars.example terraform.tfvars   # fill in
+terraform init && terraform apply
+```
+
+Each policy set is enforced on workspaces tagged `cloud = azure`, `cloud = aws` or `cloud = gcp` (change the key with `workspace_tag_key`). Untagged workspaces get no policy set. State is local, and `.gitignore` keeps state, `.terraform/` and `*.tfvars` out of git.
+
+### Manually
+
 Create one policy set per cloud, connected to this repo through VCS:
 
 1. **Settings > Policy sets > Connect a new policy set**, choose **Terraform policy**, then pick this repository.
 2. Set **Policies path** to `azure/policies`, `aws/policies` or `gcp/policies`.
-3. Apply it globally, or to the projects or workspaces that use that cloud.
+3. Scope it to workspaces tagged `cloud = <cloud>`, or to the projects or workspaces that use that cloud.
 
 Workspaces need Terraform 1.17 or later. Only people with *Manage policy overrides* can approve `mandatory_overridable` (P3) failures, and every override is recorded.
