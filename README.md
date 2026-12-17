@@ -2,72 +2,54 @@
 
 Custom guardrails written in **Terraform policy** (HCL), enforced by HCP Terraform on every run.
 
-A generic Azure policy set with three guardrails most organisations enforce. It complements HashiCorp's [pre-written policy library](https://github.com/hashicorp/prewritten-terraform-policy-library).
+The repo has one policy set per cloud. Each has the same three guardrails most organisations enforce. They complement HashiCorp's [pre-written policy library](https://github.com/hashicorp/prewritten-terraform-policy-library).
 
-| # | Requirement | Policy | Enforcement |
+| # | Requirement | Enforcement | Azure | AWS | GCP |
+|---|---|---|---|---|---|
+| P1 | Allowed regions only | `mandatory` | [`allowed-regions`](azure/policies/allowed-regions.policy.hcl) | [`allowed-regions`](aws/policies/allowed-regions.policy.hcl) | [`allowed-regions`](gcp/policies/allowed-regions.policy.hcl) |
+| P2 | Mandatory tags/labels (owner, cost centre, environment) | `mandatory` | [`mandatory-tags`](azure/policies/mandatory-tags.policy.hcl) | [`mandatory-tags`](aws/policies/mandatory-tags.policy.hcl) | [`mandatory-labels`](gcp/policies/mandatory-labels.policy.hcl) |
+| P3 | Encryption at rest | `mandatory_overridable` | [`encryption-at-rest`](azure/policies/encryption-at-rest.policy.hcl) | [`encryption-at-rest`](aws/policies/encryption-at-rest.policy.hcl) | [`encryption-at-rest`](gcp/policies/encryption-at-rest.policy.hcl) |
+
+What each policy checks per cloud:
+
+| | Azure | AWS | GCP |
 |---|---|---|---|
-| P1 | Allowed regions only | [`allowed-regions.policy.hcl`](policies/allowed-regions.policy.hcl) | `mandatory` |
-| P2 | Mandatory tags (owner, cost centre, environment) | [`mandatory-tags.policy.hcl`](policies/mandatory-tags.policy.hcl) | `mandatory` |
-| P3 | Encryption at rest (Azure) | [`encryption-at-rest.policy.hcl`](policies/encryption-at-rest.policy.hcl) | `mandatory_overridable` |
+| P1 default regions | `uksouth`, `ukwest` | `eu-west-2`, `eu-west-1` | `europe-west2`, `europe-west1` |
+| P1 checks | `location` | `region` (AWS provider v6+) | `region`, `location` or `zone` |
+| P2 checks | `tags` | `tags_all` (includes `default_tags`), then `tags` | `terraform_labels` (includes `default_labels`), then `labels` |
+| P3 checks | Storage account infrastructure encryption, managed disk CMK, SQL TDE not disabled | EBS volume, RDS instance and EFS file system encrypted | CMEK on storage buckets, compute disks and Cloud SQL instances |
+
+Regions, required tags, allowed environments and the P3 enforcement level are `input` blocks with defaults, so you can change them per policy set without editing the code.
 
 ## Layout
 
 ```
-policies/        Terraform policy set (shared settings in config.policy.hcl)
-tests/           tfpolicy tests for every policy
-infra/           Azure demo configuration to run against the policy set
-hcp-bootstrap/   Creates the policy set in HCP Terraform, connected to this repo
+azure/policies/   Azure policy set (shared settings in config.policy.hcl)
+azure/tests/      tfpolicy tests for the Azure policies
+aws/policies/     AWS policy set
+aws/tests/
+gcp/policies/     GCP policy set
+gcp/tests/
 ```
 
-## How the pieces fit
+Each `<cloud>/policies` folder is a self-contained policy set. Its `config.policy.hcl` declares only that cloud's provider.
 
-```
-terraform plan/apply ──► HCP Terraform workspace
-                                 │ plan
-                                 ▼
-                         Terraform policy set (VCS: policies/)
-                                 │ pass / override
-                                 ▼
-                         Azure
-```
+## Test locally
 
-Only people with *Manage policy overrides* can approve `mandatory_overridable` failures in HCP Terraform, and every override is recorded.
-
-## Setup
-
-Prerequisites: Terraform 1.17+, the [tfpolicy CLI](https://developer.hashicorp.com/terraform/policy/install), `terraform login`, and the HCP Terraform GitHub App installed on the GitHub org with access to this repo.
+Prerequisite: the [tfpolicy CLI](https://developer.hashicorp.com/terraform/policy/install).
 
 ```sh
-# Test the policies locally
-tfpolicy test --policies=policies --tests=tests
-
-# Create the policy set
-cd hcp-bootstrap
-cp terraform.tfvars.example terraform.tfvars   # fill in
-terraform init && terraform apply
+tfpolicy test --policies=azure/policies --tests=azure/tests
+tfpolicy test --policies=aws/policies   --tests=aws/tests
+tfpolicy test --policies=gcp/policies   --tests=gcp/tests
 ```
 
-## Live demo script
+## Use in HCP Terraform
 
-You need an HCP Terraform workspace with:
+Create one policy set per cloud, connected to this repo through VCS:
 
-- Terraform version 1.17 or later
-- Azure credentials (dynamic provider credentials recommended)
-- the Terraform variable `resource_group_name` set to an existing resource group
-- the policy set attached (Settings > Policy Sets in HCP Terraform)
+1. **Settings > Policy sets > Connect a new policy set**, choose **Terraform policy**, then pick this repository.
+2. Set **Policies path** to `azure/policies`, `aws/policies` or `gcp/policies`.
+3. Apply it globally, or to the projects or workspaces that use that cloud.
 
-`infra/` uses an empty `cloud {}` block, so point it at the workspace and run from your terminal:
-
-```sh
-cd infra
-export TF_CLOUD_ORGANIZATION=<org> TF_WORKSPACE=<workspace>
-terraform init
-```
-
-The starting state of `infra/main.tf` has the storage account tags and infrastructure encryption commented out.
-
-1. **P2, blocked.** `terraform apply`. The `mandatory-tags` policy fails and lists the missing tags; the P3 failure also shows as overridable. See the results on the run page in HCP Terraform.
-2. **P3, overridable.** Uncomment `tags = local.tags` (DEMO STEP 1) and apply again. Only P3 fails, so the run waits for an override. Override it in HCP Terraform with a comment; the apply then runs.
-   Terraform policy evaluates policies again after the apply, and that apply-stage check can't be overridden, so the run ends *Errored* even though the resources were created.
-3. **Optional, clean pass.** Uncomment `infrastructure_encryption_enabled = true` (DEMO STEP 2) and apply.
-4. **Optional, P1.** Swap the identity's `location` lines to deploy it to `westus`; the region policy blocks it.
+Workspaces need Terraform 1.17 or later. Only people with *Manage policy overrides* can approve `mandatory_overridable` (P3) failures, and every override is recorded.
